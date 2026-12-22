@@ -217,6 +217,29 @@ pub fn default_themes(extensions: &[ScannedExtension]) -> Vec<(String, Theme)> {
         .collect()
 }
 
+/// A data-only fallback when opening the parent of the portable installation.
+/// No extension inside an untrusted workspace needs to be activated.
+pub fn local_palette() -> anyhow::Result<Theme> {
+    let source: Value = serde_json::from_str(include_str!("../../../../windows-glass/woodfish/black.json"))?;
+    let colors = source["colors"].as_object().into_iter().flatten().filter_map(|(k, v)| {
+        Some((k.clone(), parse_hex(v.as_str()?)?))
+    }).collect();
+    let mut semantic_rules = Vec::new();
+    let mut highlighting = false;
+    read_theme_file_semantics(&source, &mut semantic_rules, &mut highlighting);
+    let kind = ThemeKind::Dark;
+    let semantic = SemanticTheme::new(TokenClassificationRegistry::new(), kind, semantic_rules.clone(), Vec::new(), &[]);
+    let mut theme = Theme {
+        kind, settings_id: "Woodfish Black".into(), colors, custom_colors: HashMap::new(),
+        token_rules: source["tokenColors"].as_array().cloned().unwrap_or_default(),
+        tokens: textmate::Theme::new(&[]), semantic_rules, file_semantic_highlighting: highlighting,
+        semantic, semantic_highlighting: highlighting, extension_colors: Arc::default(),
+    };
+    theme.tokens = crate::syntax::token_theme(&theme, &theme.token_rules);
+    theme.set_semantic_customizations(&Value::Null, &Value::Null);
+    Ok(theme)
+}
+
 /// Finds the theme whose settings id (`id`, else `label`, as in `ColorThemeData.fromExtensionTheme`) is `settings_id`.
 pub fn load_theme(extensions: &[ScannedExtension], settings_id: &str) -> anyhow::Result<Theme> {
     let themes = color_themes(extensions)?;

@@ -1012,6 +1012,7 @@ impl Workbench {
                 true => card.border_t_1().border_r_1().border_b_1().when(self.part_at_left_edge(super::layout::Part::Editor), |card| card.border_l_1()).border_color(gpui::transparent_black()),
                 false => card.border_1().rounded(px(super::editor_view::EDITOR_CARD_RADIUS)).border_color(self.editor_part_border()),
             })
+            .when(floating && self.glass(), |card| card.rounded(px(22.)).bg(gpui::rgba(0x00000030)).border_color(gpui::rgba(0xffffff35)))
             .pl(px(left))
             .pr(px(right))
             .child(measure)

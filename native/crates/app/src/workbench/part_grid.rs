@@ -564,15 +564,21 @@ impl Workbench {
         let sashes = grid.sashes();
         let dragging = grid.dragged_sash().is_some();
         if self.is_part_visible(Part::SideBar) {
-            let bottom_gap = if compact { 0. } else { super::layout::CARD_MARGIN };
+            let bottom_gap = if self.glass() && !compact { super::layout::CARD_MARGIN + 8. } else if compact { 0. } else { super::layout::CARD_MARGIN };
             self.layout_view_panes(parts.iter().find(|(part, _)| *part == Part::SideBar).map_or(height, |(_, [_, _, _, h])| *h) - bottom_gap, cx);
         }
         self.sync_tree_views(cx);
         let mut section = div().relative().h(px(height)).flex_none();
         for &(part, rect) in &parts {
             let [left, top, right, bottom] = if compact { [0.; 4] } else { card_margins(part, rect, &parts, arrangement, width, height, false) };
+            let (left, top, right) = if self.glass() && !compact {
+                let rail_right = arrangement.side_bar != super::layout::Position::Left;
+                let gap = if rect[0] > 0.5 && !(part == Part::ActivityBar && rail_right) { 8. } else { left };
+                (gap, 8., if part == Part::SideBar && rail_right && activity_bar_visible { 8. } else { right })
+            } else { (left, top, right) };
             let content = self.part_view(CachedPart::Grid(part), cx);
             let [x, y, w, h] = rect;
+            section = section.children(self.street_layer(Some([x + left, y + top, w - left - right, h - top - bottom])));
             section = section.child(div().absolute().left(px(x)).top(px(y)).w(px(w)).h(px(h)).flex().pl(px(left)).pt(px(top)).pr(px(right)).pb(px(bottom)).child(content));
         }
         // edgeScrollbar.ts: the margin and the card's 1px right border beside every outer right card, the editor's, a

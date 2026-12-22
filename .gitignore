@@ -11,3 +11,12 @@
 
 *.vsix
 /registry/out/
+
+# Local test builds, profiles and personal assets
+/Test-build/
+/Windows-local/
+/native/crates/app/src/workbench/street-local.png
+/native/crates/app/src/street-palette.json
+/Run-Test.ps1
+/Prepare-Local.ps1
+/RSCode-MacOS.cmd

@@ -293,7 +293,7 @@ impl Workbench {
             .overflow_hidden()
             .text_size(px(13.))
             .line_height(px(16.))
-            .bg(self.color("welcomePage.background"))
+            .bg(if self.glass() { gpui::rgba(0x00000000) } else { self.color("welcomePage.background") })
             .text_color(self.color("foreground"))
             .child(measure)
             .child(slide)
@@ -807,7 +807,10 @@ impl Workbench {
 
     fn welcome_link(&self, id: SharedString) -> Stateful<Div> {
         let active = self.color("textLink.activeForeground");
-        div().id(id).cursor_pointer().text_color(self.color("textLink.foreground")).hover(move |link| link.text_color(active))
+        let card = self.glass() && (id.starts_with("welcome-start-") || id.starts_with("street-"));
+        div().id(id).cursor_pointer().text_color(self.color("textLink.foreground"))
+            .when(card, |item| item.rounded(px(12.)).px(px(8.)).bg(gpui::rgba(0xffffff0c)))
+            .hover(move |link| if card { link.text_color(active).bg(gpui::rgba(0xffffff20)) } else { link.text_color(active) })
     }
 
     fn welcome_start_list(&self, context: &crate::contextkey::KeyContext, cx: &mut Context<Self>) -> Div {
@@ -835,6 +838,25 @@ impl Workbench {
                 )
                 .into_any_element(),
             );
+        }
+        if cfg!(all(windows, not(test))) {
+            for (id, icon, label, command) in [
+                ("street-wallpaper", "file-media", "Установить/Сменить обои", "street.wallpaper"),
+                ("street-settings", "settings-gear", "Настройки", "workbench.action.openSettings"),
+                ("street-extensions", "extensions", "Расширения", "workbench.view.extensions"),
+            ] {
+                items.push(self.welcome_link(id.into()).role(Role::Button).aria_label(label)
+                    .m(px(2.)).flex().items_center()
+                    .child(self.icon(icon, 28., 20., icon_color).w(px(28.)).justify_start())
+                    .child(label).on_click(cx.listener(move |wb, _: &ClickEvent, window, cx| {
+                        wb.keep_welcome_page(window, cx);
+                        if command == "street.wallpaper" {
+                            wb.choose_wallpaper(cx);
+                        } else {
+                            wb.execute_command(command, Vec::new(), window, cx);
+                        }
+                    })).into_any_element());
+            }
         }
         self.welcome_index_list("start", &crate::nls::localize_key(Some("vs/workbench/contrib/welcomeGettingStarted/browser/gettingStarted#start"), "Start"), items).min_h(px(156.)).mb(px(16.))
     }
@@ -1008,7 +1030,7 @@ impl Workbench {
             // `.getting-started-category { line-height: normal }` inside the 24px list.
             .line_height(px(16.))
             .my(px(8.))
-            .rounded(px(6.))
+            .rounded(px(if self.glass() { 16. } else { 6. }))
             .border_1()
             .border_color(self.color("contrastBorder"))
             .bg(self.color("welcomePage.tileBackground"))
@@ -1172,7 +1194,7 @@ impl Workbench {
                 .w_full()
                 .my(px(1.))
                 .p(px(16.))
-                .rounded(px(6.))
+                .rounded(px(if self.glass() { 16. } else { 6. }))
                 .overflow_hidden()
                 .child(checkbox)
                 .child(body);

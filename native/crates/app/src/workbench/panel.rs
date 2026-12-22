@@ -711,6 +711,9 @@ impl Workbench {
 
     fn pane_composite_card(&self, part: Part, background: &str) -> Div {
         let card = div().flex_1().min_w_0().flex().flex_col().overflow_hidden().border_1().bg(self.color(background));
+        if self.glass() {
+            return card.rounded(px(22.)).bg(gpui::rgba(0x00000066)).border_color(gpui::rgba(0xffffff35));
+        }
         if !self.compact_density() {
             return card.rounded(px(8.)).border_color(self.color(if part == Part::Panel { "surface.border" } else { self.theme.side_bar_card_border() }));
         }

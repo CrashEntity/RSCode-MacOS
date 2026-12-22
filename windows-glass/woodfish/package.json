@@ -1,0 +1,1 @@
+{"name":"woodfish-colors","publisher":"local","displayName":"Woodfish Black (local colors)","version":"1.0.0","engines":{"vscode":"*"},"contributes":{"themes":[{"label":"Woodfish Black","uiTheme":"vs-dark","path":"./black.json"}]}}

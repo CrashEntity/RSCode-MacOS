@@ -259,7 +259,8 @@ fn main() -> anyhow::Result<()> {
     // Before any scan: the display language decides the manifests' messages and the `--goto` error below
     // (argvHelper.ts), so the NLS resolves before they are built.
     let home = home_dir().unwrap_or_default();
-    let locale = nls::user_locale(flag_value("--locale").as_deref(), &output::log_levels::argv_file(&home));
+    let locale_flag = flag_value("--locale").or_else(|| args.iter().find_map(|s| s.strip_prefix("--locale=").map(str::to_owned)));
+    let locale = nls::user_locale(locale_flag.as_deref(), &output::log_levels::argv_file(&home));
     perf::mark("code/willGenerateNls");
     let resolved = exthost::language_packs::resolve_nls(&user_data, &locale);
     nls::init(&resolved);
@@ -717,7 +718,10 @@ fn prepare_window(request: WindowRequest, cx: &mut App) -> anyhow::Result<(Prepa
         Some(theme_id) => load_theme(&extensions, &theme_id)?,
         None => settings_theme(&extensions, &settings, cx)?,
     };
-    let file_icons = settings_file_icons(&extensions, &settings)?;
+    let file_icons = settings_file_icons(&extensions, &settings).unwrap_or_else(|error| {
+        eprintln!("[icons] No file icon theme available: {error}");
+        None
+    });
     let color_themes = theme::color_themes(&extensions)?;
     let keybindings_file = profile.current.keybindings_resource.clone();
     let settings = Arc::new(Mutex::new(settings));
@@ -1071,7 +1075,7 @@ fn settings_theme(extensions: &[ScannedExtension], settings: &Settings, cx: &App
         return Ok(theme);
     }
     let default = &settings.registry.property(key).expect("the color theme settings are registered").default;
-    load_theme(extensions, default.as_str().expect("the default theme is a settings id"))
+    load_theme(extensions, default.as_str().expect("the default theme is a settings id")).or_else(|_| theme::local_palette())
 }
 
 /// workbenchThemeService.ts `initializeFileIconTheme`: `null` is the built-in "no icons" theme, an unknown id the default.

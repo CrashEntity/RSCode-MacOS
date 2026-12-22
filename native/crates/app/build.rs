@@ -53,7 +53,9 @@ fn embed_windows_resources(vscode: &Path) {
     let version = format!("{}.{}", package["version"].as_str().unwrap(), product["release"]);
     let name = product["nameLong"].as_str().unwrap();
     let executable = product["applicationName"].as_str().unwrap();
-    let icon = port.join("AppIcon.ico").display().to_string().replace('\\', "/");
+    let icon_file = Path::new(&std::env::var("OUT_DIR").unwrap()).join("AppIcon.ico");
+    std::fs::copy(port.join("AppIcon.ico"), &icon_file).expect("copy the Windows icon into the resource directory");
+    let icon = icon_file.display().to_string().replace('\\', "/");
     let numbers = version.replace('.', ",");
     let rc = format!(
         "1 ICON \"{icon}\"\n1 VERSIONINFO\nFILEVERSION {numbers}\nPRODUCTVERSION {numbers}\nBEGIN\n  BLOCK \"StringFileInfo\"\n  BEGIN\n    BLOCK \"040904B0\"\n    BEGIN\n      VALUE \"CompanyName\", \"{name}\"\n      VALUE \"FileDescription\", \"{name}\"\n      VALUE \"FileVersion\", \"{version}\"\n      VALUE \"InternalName\", \"{executable}\"\n      VALUE \"OriginalFilename\", \"{executable}.exe\"\n      VALUE \"ProductName\", \"{name}\"\n      VALUE \"ProductVersion\", \"{version}\"\n    END\n  END\n  BLOCK \"VarFileInfo\"\n  BEGIN\n    VALUE \"Translation\", 0x409, 1200\n  END\nEND\n"

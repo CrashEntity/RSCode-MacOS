@@ -66,3 +66,7 @@ opt-level = 1
 debug = "limited"
 lto = "fat"
 codegen-units = 1
+
+# Keep interactive editor rendering optimized in local test builds.
+[profile.dev.package.app]
+opt-level = 1

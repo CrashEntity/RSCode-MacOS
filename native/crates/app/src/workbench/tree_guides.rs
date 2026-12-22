@@ -137,7 +137,9 @@ impl Workbench {
         let last = sticky.last()?;
         let background = self.color("sideBar.background");
         let hover = self.color("list.hoverBackground");
-        let mut container = div().absolute().top_0().left_0().right_0().h(px(last.position + ROW_HEIGHT)).bg(background);
+        let seamless = self.glass() && matches!(list, ListId::Explorer);
+        let mut container = div().absolute().top_0().left_0().right_0().h(px(last.position + ROW_HEIGHT))
+            .when(!seamless, |layer| layer.bg(background));
         for (sticky_row, row) in sticky.iter().zip(rows) {
             let index = sticky_row.index;
             container = container.child(
@@ -149,15 +151,17 @@ impl Workbench {
                     .top(px(sticky_row.position))
                     .h(px(ROW_HEIGHT))
                     .overflow_hidden()
-                    .bg(background)
-                    .hover(move |row| row.bg(hover))
+                    .when(!seamless, |layer| layer.bg(background))
+                    .when(seamless, |layer| layer.children(self.street_layer(None))
+                        .child(div().absolute().inset_0().bg(gpui::rgba(0x00000066))))
+                    .when(!seamless, |row| row.hover(move |row| row.bg(hover)))
                     .cursor_pointer()
                     .child(row)
                     .child(self.sticky_press_layer(list, index, cx)),
             );
         }
         let shadow = self.theme.color("scrollbar.shadow").map(|_| div().absolute().left_0().right_0().bottom(px(-3.)).h(px(3.)).overflow_hidden().child(self.scroll_shadow().size_full()));
-        Some(container.children(shadow))
+        Some(container.children(shadow.filter(|_| !seamless)))
     }
 
     /// Takes a left press on a sticky row in the capture phase, before the row's own handlers.

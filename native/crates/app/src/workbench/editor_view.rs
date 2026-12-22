@@ -207,7 +207,7 @@ impl Workbench {
             let outer_left = self.part_at_left_edge(super::layout::Part::Editor);
             return self.compact_card_strokes("editor.border", [false, true, true, outer_left], outer_left);
         }
-        div().absolute().inset(px(-1.)).border_1().rounded(px(8.)).border_color(self.editor_part_border())
+        div().absolute().inset(px(-1.)).border_1().rounded(px(if self.glass() { 22. } else { 8. })).border_color(self.editor_part_border())
     }
 
     /// editorBorder.css `.floating-panels .part.editor`; connectedEditorTabs.css takes `modernPanel.border` in high contrast.
@@ -254,7 +254,7 @@ impl Workbench {
             .map(|lower| match connected {
                 true => lower.bg(self.tab_strip_background()),
                 // tabs.css: the pills' strip is editorGroupHeader.tabsBackground over the editor's, 2px in from the start.
-                false => lower.bg(self.pill_tab_strip_background()).when(!self.legacy_tab_sizing(), |bar| bar.pl(px(2.))),
+                false => lower.bg(self.pill_tab_strip_background()).when(self.glass() || !self.legacy_tab_sizing(), |bar| bar.pl(px(if self.glass() { 10. } else { 2. }))),
             })
             .when(!two_bars, |lower| self.clip_to_part_corners(lower))
             .children(bottom_line)
@@ -535,6 +535,7 @@ impl Workbench {
     /// `--modern-ui-connected-tab-strip-background` (connectedEditorTabs.ts): the connected tabs background,
     /// else the tabs background, else the editor's.
     pub(super) fn tab_strip_background(&self) -> Rgba {
+        if self.glass() { return gpui::rgba(0x00000000); }
         ["editorGroupHeader.connectedTabsBackground", "editorGroupHeader.tabsBackground", "editor.background"]
             .into_iter()
             .find_map(|key| self.theme.color(key))
@@ -544,7 +545,7 @@ impl Workbench {
     /// modernUI.contribution.ts `useConnectedEditorTabs`: `workbench.experimental.modernUIEditorTabStyle` is `connected`,
     /// else the tabs are tabs.css pills.
     pub(super) fn connected_editor_tabs(&self) -> bool {
-        self.setting("workbench.experimental.modernUIEditorTabStyle") == "connected" && !self.legacy_tab_sizing()
+        !self.glass() && self.setting("workbench.experimental.modernUIEditorTabStyle") == "connected" && !self.legacy_tab_sizing()
     }
 
     /// multieditortabscontrol.css supplies the Legacy sizing rules. Modern tabs.css overrides
@@ -570,6 +571,7 @@ impl Workbench {
     }
 
     fn pill_tab_strip_background(&self) -> Rgba {
+        if self.glass() { return gpui::rgba(0x00000000); }
         let editor = self.color("editor.background");
         self.theme.color("editorGroupHeader.tabsBackground").map_or(editor, |tabs| crate::theme::make_opaque(tabs, editor))
     }
@@ -1052,6 +1054,10 @@ impl Workbench {
     /// radius, a hovered inactive one with the hover border along its bottom.
     fn pill_tab_fill(&self, active: bool, colors: crate::theme::EditorTabColors, strokes: crate::theme::EditorTabStrokes, last_pinned_border: Option<Rgba>, top: f32, tab_group: gpui::SharedString) -> Div {
         let fill = div().absolute().left(px(2.)).right(px(2.)).top(px(top)).h(px(24.)).rounded(px(4.)).children(last_pinned_border.map(last_pinned_line));
+        if self.glass() {
+            let tint = if active { 0xffffff18 } else { 0x00000000 };
+            return fill.rounded(px(12.)).bg(gpui::rgba(tint)).group_hover(tab_group, |d| d.bg(gpui::rgba(0xffffff23)));
+        }
         if self.theme.kind.is_high_contrast() {
             let contrast = self.color("contrastActiveBorder");
             return match active {

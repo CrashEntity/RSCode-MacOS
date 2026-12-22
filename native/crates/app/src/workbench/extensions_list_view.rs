@@ -164,7 +164,7 @@ impl Workbench {
             .pl(px(6.))
             .pr(px(2.))
             .border_1()
-            .rounded(px(4.))
+            .rounded(px(if self.glass() { 13. } else { 4. }))
             .bg(self.color("input.background"))
             .border_color(border)
             .text_color(self.foreground_or("input.foreground"))
@@ -304,12 +304,12 @@ impl Workbench {
             .size_full()
             .pl(px(16.))
             .flex()
-            .rounded(px(4.))
+            .rounded(px(if self.glass() { 16. } else { 4. }))
             .when(disabled && !is_selected, |row| row.text_color(self.color("disabledForeground")))
             .when(!is_focused && !is_selected, |row| row.hover(|row| row.bg(self.color("list.hoverBackground"))))
             .when(is_focused && !is_selected && list_focused, |row| row.when_some(self.theme.color("list.focusBackground"), |row, color| row.bg(color)))
             .when(is_selected, |row| row.bg(selection).when_some(selection_foreground, |row, color| row.text_color(color)))
-            .when_some(focus_outline, |row, color| row.child(div().absolute().inset_0().rounded(px(4.)).border_1().border_color(color)))
+            .when_some(focus_outline, |row, color| row.child(div().absolute().inset_0().rounded(px(if self.glass() { 16. } else { 4. })).border_1().border_color(color)))
             .child(div().flex().items_center().child(icon.when(disabled, |icon| icon.opacity(0.5))))
             .child(div().flex_1().min_w_0().flex().flex_col().justify_center().overflow_hidden().child(header).child(description).child(footer))
             .children(bookmark.map(|bookmark| bookmark.absolute().top_0().left_0()))
@@ -338,11 +338,11 @@ impl Workbench {
     pub(super) fn extension_icon(&self, extension: &Extension, size: f32) -> Div {
         let frame = div().size(px(size)).flex_none().flex().items_center().justify_center();
         if let Some(path) = extension_local_icon(extension) {
-            return frame.child(img(path).size(px(size)).rounded(px(2.)));
+            return frame.child(img(path).size(px(size)).rounded(px(if self.glass() { 9. } else { 2. })));
         }
         let url = extension.gallery.as_ref().and_then(|gallery| gallery.icon.as_ref()).map(|icon| icon.uri.as_str());
         if let Some(Some(image)) = url.and_then(|url| self.extensions_viewlet.icons.get(url)) {
-            return frame.child(img(image.clone()).size(px(size)).rounded(px(2.)));
+            return frame.child(img(image.clone()).size(px(size)).rounded(px(if self.glass() { 9. } else { 2. })));
         }
         // extensionsWorkbenchService.ts `defaultIconUrl` for themes and languages, else the extensions codicon.
         let manifest = extension.local.as_ref().map(|local| &local.description);
@@ -436,7 +436,7 @@ impl Workbench {
                 .id(gpui::SharedString::from(format!("manage-{id}")))
                 .ml(px(6.))
                 .mt(px(2.))
-                .rounded(px(4.))
+                .rounded(px(if self.glass() { 9. } else { 4. }))
                 .cursor_pointer()
                 .hover(|gear| gear.bg(self.color("toolbar.hoverBackground")))
                 .on_mouse_down(
@@ -540,7 +540,7 @@ impl Workbench {
             .id(gpui::SharedString::from(format!("extension-action-{}-{}", button.label, button.args.first().and_then(Value::as_str).unwrap_or_default())))
             .flex()
             .items_center()
-            .rounded(px(4.))
+            .rounded(px(if self.glass() { 9. } else { 4. }))
             .overflow_hidden()
             .text_color(foreground)
             .when_some(background, |button, background| button.bg(background))

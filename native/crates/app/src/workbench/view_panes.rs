@@ -851,7 +851,7 @@ impl Workbench {
             true => self.theme.color("panelSectionHeader.border").or(self.theme.color("panel.border")),
             false => self.theme.color("sideBarSectionHeader.border"),
         };
-        let border = border.or(self.theme.color("surface.border")).filter(|_| index > 0 && !horizontal);
+        let border = border.or(self.theme.color("surface.border")).filter(|_| index > 0 && !horizontal && !(self.glass() && matches!(container, PaneContainer::Explorer)));
         let column = horizontal && !expanded;
         let chevron = if expanded { "chevron-down" } else { "chevron-right" };
         let dragged = DraggedPane {
@@ -879,8 +879,8 @@ impl Workbench {
                 .pl(px(4.))
                 .flex()
                 .items_center()
-                .rounded(px(4.))
-                .bg(background)
+                .rounded(px(if self.glass() { 12. } else { 4. }))
+                .bg(if self.glass() && matches!(container, PaneContainer::Explorer) { gpui::transparent_black().into() } else { background })
                 .hover(|header| header.bg(self.color("list.hoverBackground")))
                 .text_color(foreground)
                 .when_some(border, |header, border| header.child(div().absolute().top_0().left(px(4.)).right(px(4.)).h(px(1.)).bg(border)))
@@ -905,7 +905,7 @@ impl Workbench {
                 // extensionsViews.ts `renderHeader`: the count badge after the actions, at the right end.
                 .when(container == PaneContainer::Extensions, |header| header.children(self.extensions_view_badge(id).map(|badge| badge.when(!has_actions, |badge| badge.ml_auto()))))
                 .when(id == FILE_VIEW, |header| header.child(self.explorer_title_actions(window, cx)))
-                .when(focused && self.panes(container).pointer_focused != Some(id), |header| header.child(div().absolute().inset(px(1.)).rounded(px(3.)).border_1().border_color(self.color("focusBorder"))))
+                .when(focused && self.panes(container).pointer_focused != Some(id), |header| header.child(div().absolute().inset(px(1.)).rounded(px(if self.glass() && matches!(container, PaneContainer::Explorer) { 11. } else { 3. })).border_1().border_color(self.color("focusBorder"))))
                 .on_click(cx.listener(move |workbench, event: &gpui::ClickEvent, window, cx| {
                     let panes = workbench.panes_mut(container);
                     panes.pointer_focused = (!event.is_keyboard()).then_some(id);

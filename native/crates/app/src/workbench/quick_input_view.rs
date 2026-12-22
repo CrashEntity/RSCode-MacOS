@@ -199,11 +199,12 @@ impl Workbench {
         let Some(input) = self.quick_inputs.get_mut(id) else { return };
         let closing = input.clone();
         input.did_hide();
+        let delay = if self.street_island.search { 210 } else { 150 };
         let close = cx.spawn(async move |workbench, cx| {
-            cx.background_executor().timer(Duration::from_millis(150)).await;
+            cx.background_executor().timer(Duration::from_millis(delay)).await;
             let _ = workbench.update(cx, |workbench, cx| {
                 workbench.quick_inputs.closing = None;
-                cx.notify();
+                workbench.redraw_root(cx);
             });
         });
         self.quick_inputs.closing = Some((closing, close));
@@ -420,6 +421,12 @@ impl Workbench {
         (height / DETAIL_ROW_HEIGHT).floor() * DETAIL_ROW_HEIGHT + 6.
     }
 
+    pub(super) fn island_header(&self, window: &mut Window, cx: &mut Context<Self>) -> Option<Div> {
+        let current = self.quick_inputs.current();
+        let input = current.or_else(|| self.quick_inputs.closing.as_ref().map(|(input,_)| input))?;
+        Some(self.quick_input_header(input, current.is_some(), window, cx))
+    }
+
     /// The widget, drawn over the workbench at the top center or where it was dragged.
     pub(super) fn quick_input_widget(&mut self, window: &mut Window, cx: &mut Context<Self>) -> Option<AnyElement> {
         let (input, interactive) = match (self.quick_inputs.current(), self.quick_inputs.closing.as_ref()) {
@@ -438,6 +445,8 @@ impl Workbench {
             Some((top, left)) => (top.map_or(TOP, |top| (f32::from(viewport.height) * top).round()), (f32::from(viewport.width) * left.unwrap_or(0.5) - width / 2.).round()),
             None => (TOP, ((f32::from(viewport.width) - width) / 2.).round()),
         };
+        let island = self.street_island.search;
+        let (top, left) = if island { (3., (f32::from(viewport.width) - width) * 0.5) } else { (top, left) };
         let widget = div()
             .id("quick-input-widget")
             .absolute()
@@ -450,9 +459,10 @@ impl Workbench {
             .flex()
             .flex_col()
             // cornerRadius.large under Modern UI (roundedCorners.css).
-            .rounded(px(RADIUS))
+            .rounded(px(if island { 21. } else { RADIUS }))
+            .when(island, |widget| widget.bg(rgba(0x030304fa)).overflow_hidden())
             .when(!frosted, |widget| widget.bg(self.color("quickInput.background")))
-            .when(frosted, |widget| widget.child(self.frosted_glass("quickInput.background", RADIUS)))
+            .when(frosted && !island, |widget| widget.child(self.frosted_glass("quickInput.background", RADIUS)))
             .when(interactive, |widget| widget.child(self.quick_input_drag_tracker(cx)))
             .text_color(self.foreground_or("quickInput.foreground"))
             .when_some(self.theme.color("widget.border"), |widget, border| widget.border_1().border_color(border))
@@ -833,7 +843,7 @@ impl Workbench {
             .h(px(25.))
             .flex()
             .items_center()
-            .rounded(px(4.))
+            .rounded(px(if self.glass() { 12. } else { 4. }))
             .border_1()
             .border_color(border.unwrap_or(rgba(0x00000000)))
             .bg(self.color("input.background"))
@@ -1047,8 +1057,8 @@ impl Workbench {
         // its focused row 1px solid list.focusOutline, inside the row.
         let list_focused = input.hide_input && self.quick_inputs.focus.is_focused(window);
         let outline = match list_focused {
-            true => self.theme.color("list.focusOutline").filter(|_| focused).map(|color| div().absolute().inset_0().rounded(px(4.)).border_1().border_color(color)),
-            false => self.theme.color("contrastActiveBorder").filter(|_| focused).map(|color| div().absolute().inset_0().rounded(px(4.)).border_1().border_dashed().border_color(color)),
+            true => self.theme.color("list.focusOutline").filter(|_| focused).map(|color| div().absolute().inset_0().rounded(px(if self.glass() { 12. } else { 4. })).border_1().border_color(color)),
+            false => self.theme.color("contrastActiveBorder").filter(|_| focused).map(|color| div().absolute().inset_0().rounded(px(if self.glass() { 12. } else { 4. })).border_1().border_dashed().border_color(color)),
         };
         let header = row.header.clone();
         // quickInputList.ts `focusInsideSeparator`: the separator's buttons also show while an item of its section is active or under the pointer.
@@ -1061,7 +1071,7 @@ impl Workbench {
             .h(px(item_height(row)))
             // modernUI roundedCorners.css: list rows 4px, over quickInput.css's 3px.
             .cursor_pointer()
-            .rounded(px(4.))
+            .rounded(px(if self.glass() { 12. } else { 4. }))
             .when_some(background, |row, background| row.bg(background))
             .when_some(foreground, |row, color| row.text_color(color))
             .child(entry)

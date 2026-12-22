@@ -1645,6 +1645,8 @@ pub struct Window {
     pub(crate) visibility_observers:
         SingleSubscriberSet<Box<dyn FnMut(WindowVisibility, &mut Window, &mut App) -> bool>>,
     pub(crate) hovered: Rc<Cell<bool>>,
+    frame_start_local: Option<std::time::Instant>,
+    recent_presents: std::collections::VecDeque<(std::time::Instant, f32)>,
     pub(crate) needs_present: Rc<Cell<bool>>,
     /// The rendered scene's [`Scene::animation_frame_interval`]. While it is
     /// `Some`, the scene must keep being presented even when nothing is redrawn.
@@ -2861,6 +2863,8 @@ impl Window {
             visibility,
             visibility_observers: SingleSubscriberSet::new(),
             hovered,
+            frame_start_local: None,
+            recent_presents: Default::default(),
             needs_present,
             scene_animation_interval,
             input_rate_tracker,
@@ -4323,6 +4327,7 @@ impl Window {
     /// the contents of the new [`Scene`], use [`Self::present`].
     #[profiling::function]
     pub fn draw(&mut self, cx: &mut App) -> ArenaClearNeeded {
+        self.frame_start_local = Some(std::time::Instant::now());
         // Drain every draw in profiler builds so a previous frame's
         // first-invalidation timestamp can't be attributed to this one.
         #[cfg(feature = "profiler")]
@@ -4546,12 +4551,32 @@ impl Window {
     }
 
     #[profiling::function]
+    /// Present count in the last second and peak draw-to-present milliseconds in the last two.
+    pub fn recent_frame_stats(&self) -> (usize, f32) {
+        let now = std::time::Instant::now();
+        let mut count = 0;
+        let mut peak = 0.0_f32;
+        for &(time, cost) in self.recent_presents.iter().rev() {
+            let age = now.duration_since(time).as_secs_f32();
+            if age > 2. { break; }
+            if age <= 1. { count += 1; }
+            peak = peak.max(cost);
+        }
+        (count, peak)
+    }
+
     fn present(&mut self) {
         #[cfg(feature = "profiler")]
         let _foreground_turn = profiler::journal::foreground_turn();
         #[cfg(feature = "profiler")]
         let present_start = self.window_profiler.now();
+        let start = self.frame_start_local.take().unwrap_or_else(std::time::Instant::now);
         crate::fast::composition::present(self);
+        let now = std::time::Instant::now();
+        while self.recent_presents.front().is_some_and(|(t,_)| now.duration_since(*t).as_secs_f32() > 2.) {
+            self.recent_presents.pop_front();
+        }
+        self.recent_presents.push_back((now, now.duration_since(start).as_secs_f32() * 1000.));
         #[cfg(feature = "profiler")]
         self.window_profiler.record_present(
             present_start,

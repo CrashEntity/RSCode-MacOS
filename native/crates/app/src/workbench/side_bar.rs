@@ -75,10 +75,11 @@ impl Workbench {
             .flex()
             .flex_col()
             .bg(self.color("sideBar.background"))
+            .when(self.glass(), |pane| pane.bg(gpui::transparent_black()))
             .when(compact == Some(false), |content| content.child(self.compact_activity_bar(false, cx)))
             .child(self.side_bar_view(window, cx))
             .when(compact == Some(true), |content| content.child(self.compact_activity_bar(true, cx)));
-        card.child(content)
+        card.when(self.glass(), |pane| pane.border_1().bg(gpui::rgba(0x00000066)).rounded(px(22.)).border_color(gpui::rgba(0xffffff35))).child(content)
     }
 
     /// The composite bar in the side bar's header or footer: 36x32 tabs with 16px icons on the tab strip's

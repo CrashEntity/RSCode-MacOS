@@ -172,6 +172,9 @@ mod notifications_view;
 mod panel;
 mod part_grid;
 mod part_view;
+mod street;
+mod street_island;
+mod fps_meter;
 mod zen_mode;
 mod activity;
 mod editor_progress;
@@ -651,6 +654,9 @@ pub struct Workbench {
     root_ping: gpui::Entity<()>,
     /// The part views drawn since the Workbench last drew, and, while it draws, those drawn before it: a part view
     /// not among them keeps its last frame, and what it drew then still shows (`part_view::part_drew`).
+    fps_meter: gpui::Entity<fps_meter::Meter>,
+    street: street::Street,
+    street_island: street_island::Island,
     parts_rendered: std::collections::HashSet<part_view::CachedPart>,
     parts_rendered_before: std::collections::HashSet<part_view::CachedPart>,
     zen_mode: zen_mode::ZenMode,
@@ -781,6 +787,7 @@ impl Render for Workbench {
         let status_bar = self.is_status_bar_visible().then(|| self.part_view(part_view::CachedPart::StatusBar, cx));
         let native_menu_bar = self.native_menu_bar(window, cx);
         let title_bar = self.shows_custom_title_bar(window).then(|| self.part_view(part_view::CachedPart::TitleBar, cx));
+        self.load_street(cx);
         let grid = div()
             .absolute()
             .left(px(inset))
@@ -799,7 +806,8 @@ impl Render for Workbench {
         let profile_icon_picker = self.profile_icon_picker(window, cx);
         // The overlays show in the active window of the workbench, this one unless an editor window is.
         let overlays_here = self.auxiliary_windows.active().is_none();
-        let quick_input = if overlays_here { self.quick_input_widget(window, cx) } else { None };
+        self.update_island_search(overlays_here, window, cx);
+        let quick_input = if overlays_here && !self.island_transition() { self.quick_input_widget(window, cx) } else { None };
         let notifications = self.notifications_widget(viewport, window, cx);
         let context_menu = if overlays_here { self.context_menu_widget(window, cx) } else { None };
         let action_widget = if overlays_here { self.action_widget(window, cx) } else { None };
@@ -819,7 +827,9 @@ impl Render for Workbench {
             .text_size(px(13.))
             .capture_key_up(cx.listener(|workbench, event: &gpui::KeyUpEvent, _, cx| workbench.key_up(event, cx)))
             .on_key_down(cx.listener(Self::tab_key_down))
+            .children(self.street_layer(None))
             .child(grid)
+            .children(self.street_island_widget(window, cx))
             // Linux, a frameless window: its edges resize it, under the overlays.
             .children(title_bar_style::resize_edges(window))
             .children(self.debug_toolbar(window, cx))
@@ -1081,6 +1091,9 @@ impl Workbench {
             part_views: HashMap::new(),
             parts_drawn: HashMap::new(),
             root_ping: cx.new(|_| ()),
+            fps_meter: cx.new(fps_meter::Meter::new),
+            street: Default::default(),
+            street_island: Default::default(),
             parts_rendered: Default::default(),
             parts_rendered_before: Default::default(),
             zen_mode: Default::default(),
@@ -1605,7 +1618,7 @@ impl Workbench {
             .h(px(24.))
             .pl(px(8.))
             .border_1()
-            .rounded(px(6.))
+            .rounded(px(if self.glass() { 12. } else { 6. }))
             .bg(self.color(if self.command_center_debugging() { "commandCenter.debuggingBackground" } else { "commandCenter.background" }))
             .border_color(self.color(if active { "commandCenter.border" } else { "commandCenter.inactiveBorder" }))
             .text_color(if active { self.color("commandCenter.foreground") } else { foreground })
@@ -1709,6 +1722,17 @@ impl Workbench {
         }
         // titlebarPart.ts `createActionToolBar`: the editor, layout and global actions are one toolbar, one tab stop.
         let mut actions = Vec::new();
+        if self.glass() && !auxiliary && !compact {
+            let search = self.icon("search", 22., 16., foreground)
+                .id("title-search")
+                .cursor_pointer()
+                .child(self.hover_target("title-search", HoverContent::Text("Поиск (Ctrl+P)".to_owned()), HoverOptions::instant()))
+                .on_click(cx.listener(|workbench, _: &ClickEvent, window, cx| {
+                    workbench.street_island.search = true;
+                    workbench.execute_command("workbench.action.quickOpenWithModes", Vec::new(), window, cx);
+                }));
+            actions.push(title_item(actions_bar, "title-search", search, cx));
+        }
         let global_context = (!compact).then(|| context.get_or_init(|| self.key_context(window)));
         // titlebarPart.ts: `MenuId.TitleBar`'s `0_leading` group and a separator lead the toolbar, but in a compact window.
         if let Some(context) = global_context {
@@ -1846,11 +1870,16 @@ impl Workbench {
             .flex_none()
             .flex()
             .when_some(background, |bar, background| bar.bg(background))
+            .when(self.glass(), |bar| bar.bg(gpui::rgba(0x00000030)).rounded(px(17.)))
             .when_some(border, |bar, border| bar.border_b_1().border_color(border))
             // titlebarPart.ts `createContentArea` off macOS: the app icon and the custom menu bar (`title_bar_left`)
             // in the growing left area; on macOS an empty area of the same weight keeps the center centered.
             .child(left)
-            .child(center)
+            .child(if !auxiliary && self.music_visible(viewport_width, cx) {
+                // Don't retain the invisible command center's no-drag hit targets.
+                div().h_full().w(px((viewport_width * 0.38).min(600.) + 22.))
+                    .min_w_0().flex_shrink(1.).window_control_area(gpui::WindowControlArea::Drag)
+            } else { center })
             .child(right)
             // titlebarPart.ts on Windows: the window controls at the right, and the rest of the bar Windows' caption,
             // which moves, snaps and maximizes the window.
@@ -1986,6 +2015,7 @@ impl Workbench {
                     .when(self.side_bar_visible() && !left, |bar| bar.rounded_r(px(8.)))
                     .when(!self.side_bar_visible(), |bar| bar.rounded(px(8.))),
             })
+            .when(self.glass(), |bar| bar.bg(gpui::rgba(0x00000066)).rounded(px(16.)).border_color(gpui::rgba(0xffffff29)))
             .child(self.action_bar(
                 "activity",
                 true,
@@ -2044,7 +2074,7 @@ impl Workbench {
     /// The checked view: a 32px rounded indicator behind the icon (activityaction.css); High Contrast
     /// hides it and outlines the item in contrastActiveBorder instead (menuActivityBar.css `.hc-black, .hc-light`).
     fn active_view_icon(&self, name: &str) -> Div {
-        let indicator = div().absolute().top(px(2.)).left(px(2.)).size(px(32.)).rounded(px(4.));
+        let indicator = div().absolute().top(px(2.)).left(px(2.)).size(px(32.)).rounded(px(if self.glass() { 11. } else { 4. }));
         let indicator = if self.theme.kind.is_high_contrast() {
             indicator.when_some(self.theme.color("contrastActiveBorder"), |indicator, outline| indicator.border_1().border_color(outline))
         } else {
@@ -2065,7 +2095,7 @@ impl Workbench {
     fn inactive_view_icon(&self, name: &str, foreground: Rgba) -> Div {
         let hover_background = self.color("modernActivityBarItem.hoverBackground");
         let hover_foreground = self.foreground_or("modernActivityBarItem.hoverForeground");
-        let indicator = div().absolute().top(px(2.)).left(px(2.)).size(px(32.)).rounded(px(4.)).group_hover(ACTIVITY_ITEM_GROUP, |indicator| indicator.bg(hover_background));
+        let indicator = div().absolute().top(px(2.)).left(px(2.)).size(px(32.)).rounded(px(if self.glass() { 11. } else { 4. })).group_hover(ACTIVITY_ITEM_GROUP, |indicator| indicator.bg(hover_background));
         let icon = self.styled_icon(name, 36., 24., |icon| icon.text_color(foreground).group_hover(ACTIVITY_ITEM_GROUP, |icon| icon.text_color(hover_foreground)));
         div().relative().child(indicator).child(icon)
     }
@@ -2286,9 +2316,9 @@ impl Workbench {
                 .mx(px(self.pane_row_inset()))
                 .flex()
                 .items_center()
-                .rounded(px(4.))
+                .rounded(px(if self.glass() { 11. } else { 4. }))
                 // list.css `.monaco-list-row:hover:not(.selected):not(.focused)`.
-                .when(!is_focused && !is_selected && !sticky, |row| row.hover(|row| row.bg(self.color("list.hoverBackground"))))
+                .when(!is_focused && !is_selected && (!sticky || self.glass()), |row| row.hover(|row| row.bg(self.color("list.hoverBackground"))))
                 .map(|row| {
                     let label = div().self_start().flex_1().line_height(px(label_line)).child(name);
                     if hide_twistie {
@@ -2315,7 +2345,7 @@ impl Workbench {
                 .when(is_selected, |row| {
                     // Dashed: GPUI has no dotted border.
                     // An overlay, since a border on the row would push its content 1px like a CSS border, not an outline.
-                    let outline = selection_outline.filter(|_| !is_edited).map(|color| div().absolute().inset_0().rounded(px(4.)).border_1().border_dashed().border_color(color));
+                    let outline = selection_outline.filter(|_| !is_edited).map(|color| div().absolute().inset_0().rounded(px(if self.glass() { 11. } else { 4. })).border_1().border_dashed().border_color(color));
                     row.relative().bg(selection).when_some(selection_foreground, |row, color| row.text_color(color)).children(outline)
                 })
                 .when(is_drop_target, |row| row.bg(drop_background))
@@ -2324,7 +2354,7 @@ impl Workbench {
                     row.relative().child(if top { line.top_0() } else { line.bottom_0() })
                 })
                 .when_some(focus_outline.filter(|_| is_focused && !is_edited), |row, color| {
-                    row.relative().child(div().absolute().inset_0().rounded(px(4.)).border_1().border_color(color))
+                    row.relative().child(div().absolute().inset_0().rounded(px(if self.glass() { 11. } else { 4. })).border_1().border_color(color))
                 })
                 .when_some(drag, |row, drag| row.on_drag(drag, |drag, _, _, cx| cx.new(|_| drag.clone())))
                 .when(!row.is_new, |row| {
@@ -2541,7 +2571,9 @@ impl Workbench {
                 bar.child(div().absolute().inset_0().border_1().rounded_bl(radius).rounded_br(radius).border_color(border))
             })
             .child(self.status_bar_side(left).h(px(height - 4.)))
-            .child(self.status_bar_side(right).h(px(height - 4.)))
+            .child(div().flex().min_w_0().items_center()
+                .child(self.status_bar_side(right).h(px(height - 4.)))
+                .child(gpui::AnyView::from(self.fps_meter.clone()).cached(gpui::StyleRefinement::default().w(px(152.)).h(px(20.)).flex_none())))
             .children(self.status_bar_edge_corners(matches_shell, window).map(|corners| status_bar_edge_corner_masks(corners, background)))
             .when(moving, |bar| bar.child(transition::next_frame()))
     }

@@ -46,7 +46,7 @@ pub struct FilePickState {
     _scoring: Option<Task<()>>,
     merge_delay_passed: bool,
     cancellation: Arc<Cancellation>,
-    _load: Task<()>,
+    _load: Option<Task<()>>,
 }
 
 impl Drop for FilePickState {
@@ -173,8 +173,15 @@ impl Workbench {
     /// `AnythingQuickAccessProvider._getPicks`: `None` keeps the shown picks, which a changed `:line` suffix does
     /// not re-sort and which wait for the file list up to the merge delay.
     pub(super) fn file_picks(&mut self, id: i64, original_filter: &str, window: &Window, cx: &mut Context<Self>) -> Option<(Vec<Entry>, Vec<Accept>, bool)> {
-        if self.quick_access.files.as_ref().is_none_or(|state| state.input != id) {
-            self.quick_access.files = Some(self.load_file_query_cache(id, window, cx));
+        let idle = original_filter.is_empty() && self.street_island.search;
+        if self.quick_access.files.as_ref().is_none_or(|state| state.input != id || (!idle && state._load.is_none())) {
+            self.quick_access.files = Some(if idle {
+                FilePickState {
+                    input: id, last_original_filter: None, last_filter: None, last_range: None,
+                    scorer_cache: FuzzyScorerCache::default(), files: None, file_results: VecDeque::new(),
+                    _scoring: None, merge_delay_passed: false, cancellation: Arc::new(Cancellation::default()), _load: None,
+                }
+            } else { self.load_file_query_cache(id, window, cx) });
         }
         let include_history = self.setting("search.quickOpen.includeHistory").as_bool().unwrap_or(true);
         let sort_by_recency = self.setting("search.quickOpen.history.filterSortOrder") == "recency";
@@ -337,7 +344,7 @@ impl Workbench {
             _scoring: None,
             merge_delay_passed: false,
             cancellation,
-            _load: load,
+            _load: Some(load),
         }
     }
 

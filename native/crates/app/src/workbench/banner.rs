@@ -183,7 +183,7 @@ impl Workbench {
                 .flex_none()
                 .flex()
                 .cursor_default()
-                .bg(self.color("banner.background"))
+                .bg(self.color("banner.background")).when(self.glass(), |bar| bar.rounded(px(13.)))
                 .text_color(foreground)
                 .text_size(px(12.))
                 .line_height(px(BANNER_HEIGHT))
