@@ -4,15 +4,17 @@
 
 ```powershell
 $ErrorActionPreference = 'Stop'
-$env:CARGO_PROFILE_DEV_DEBUG='0'
+$env:CARGO_PROFILE_RELEASE_DEBUG='0'
+$env:CARGO_PROFILE_RELEASE_LTO='false'
+$env:CARGO_PROFILE_RELEASE_CODEGEN_UNITS='8'
 $env:CARGO_TARGET_DIR = Join-Path $PWD 'native/target'
 Push-Location native
-cargo build --locked -p app --bin rscode -j 7
+cargo build --release --locked -p app --bin rscode -j 7
 if ($LASTEXITCODE) { throw 'Cargo failed' }
 Pop-Location
 Invoke-WebRequest 'https://github.com/rokartur/rscode/releases/download/v1.151.0.5/RSCode-1.151.0.5-win32-x64.zip' -OutFile runtime.zip
 Invoke-WebRequest 'https://open-vsx.org/api/MS-CEINTL/vscode-language-pack-ru/1.148.0/file/MS-CEINTL.vscode-language-pack-ru-1.148.0.vsix' -OutFile ru.vsix
-./windows-glass/Package.ps1 ./runtime.zip ./ru.vsix ./native/target/debug/rscode.exe ./portable
+./windows-glass/Package.ps1 ./runtime.zip ./ru.vsix ./native/target/release/rscode.exe ./portable
 ./windows-glass/Archive.ps1 ./portable ./dist
 ```
 

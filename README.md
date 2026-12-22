@@ -27,8 +27,9 @@ RSCode-MacOS — независимый форк [RSCode](https://github.com/rok
 ## Первый запуск
 
 1. Скачайте самораспаковывающийся EXE или ZIP со страницы релиза. В обоих один и тот же редактор.
-2. Распакуйте в отдельную папку, доступную для записи. Оставьте рядом с приложением папки `resources`, `data` и остальные файлы.
-3. Запустите `RSCode-MacOS.exe`. В приветствии нажмите **Установить/Сменить обои**, чтобы выбрать PNG или JPEG.
+2. В EXE можно создать ярлык на рабочем столе и добавить «Открыть через RSCode-MacOS» в меню файлов и папок. Обе галочки по умолчанию сняты. ZIP не меняет настройки Windows.
+3. Распакуйте в отдельную папку, доступную для записи. Оставьте рядом с приложением папки `resources`, `data` и остальные файлы.
+4. Запустите `RSCode-MacOS.exe`. В приветствии нажмите **Установить/Сменить обои**, чтобы выбрать PNG или JPEG.
 
 ![Код и команды](windows-glass/art/code.png)
 
@@ -48,7 +49,7 @@ RSCode-MacOS — независимый форк [RSCode](https://github.com/rok
 
 ### Download and run
 
-[Download RSCode-MacOS for Windows x64](https://github.com/CrashEntity/RSCode-MacOS/releases/tag/v0.1.0). Choose the self-extracting EXE or unpack the ZIP manually. Open **RSCode-MacOS.exe** and keep the **resources** and **data** folders beside it. No installation is required.
+[Download RSCode-MacOS for Windows x64](https://github.com/CrashEntity/RSCode-MacOS/releases/tag/v0.1.0). Choose the self-extracting EXE or unpack the ZIP manually. Open **RSCode-MacOS.exe** and keep the **resources** and **data** folders beside it. No installation is required. The EXE offers an optional desktop shortcut and an Open with RSCode-MacOS context menu for files and folders. Both options are off by default.
 
 The interface defaults to Russian. The name refers to the macOS visual style. This is a standalone Windows editor with automatic updates disabled. The binaries are unsigned.
 
