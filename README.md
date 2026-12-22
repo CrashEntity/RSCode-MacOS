@@ -1,6 +1,12 @@
-![RSCode-MacOS для Windows x64](windows-glass/art/cover.png)
+# RSCode-MacOS — VS Code в стиле macOS для Windows
 
-# RSCode-MacOS
+**[English](#english) · [Скачать для Windows x64](https://github.com/CrashEntity/RSCode-MacOS/releases/tag/v0.1.0)**
+
+RSCode-MacOS — независимый форк [RSCode](https://github.com/rokartur/rscode), редактора на базе VS Code, переписанного на Rust с GPUI. В этой версии для Windows панели Liquid Glass преломляют фон по краям, а Dynamic Island в заголовке переключается между музыкой и поиском.
+
+**VS Code in macOS style for Windows.** This [RSCode](https://github.com/rokartur/rscode) fork brings Liquid Glass panels and a Dynamic Island music player to a Rust and GPUI rebuild of VS Code.
+
+![RSCode-MacOS для Windows x64](windows-glass/art/cover.png)
 
 Я сделал этот форк [RSCode](https://github.com/rokartur/rscode) в шутку, для себя, через **Астра 6.3**. Хотелось писать код в Windows с интерфейсом в стиле macOS, своими обоями и музыкой прямо в заголовке окна.
 
@@ -31,3 +37,21 @@
 [Сборка под Windows](windows-glass/BUILD.md) · [Документация исходного проекта](README.upstream.md) · [Лицензия](LICENSE.txt) · [Авторы и лицензии компонентов](NOTICE.txt)
 
 Это независимый форк для Windows x64. Название MacOS относится к оформлению. Сборка не подписана, автоматические обновления отключены.
+
+## English
+
+### Download and run
+
+[Download RSCode-MacOS for Windows x64](https://github.com/CrashEntity/RSCode-MacOS/releases/tag/v0.1.0). Choose the self-extracting EXE or unpack the ZIP manually. Open **RSCode-MacOS.exe** and keep the **resources** and **data** folders beside it. No installation is required.
+
+The interface defaults to Russian. The name refers to the macOS visual style. This is a standalone Windows editor with automatic updates disabled. The binaries are unsigned.
+
+### Using the editor
+
+- **Liquid Glass** refracts the wallpaper around rounded panel edges. Choose **Установить/Сменить обои** on the welcome screen to load a PNG or JPEG.
+- **Dynamic Island** shows the current track. Hover to reveal playback controls. Windows PowerShell reads the Windows media session, so seeking and skipping depend on the player. Click the magnifying glass to search and press Esc to return to music.
+- **FPS and MAX** show the frame rate and the longest render time over the last two seconds. The editor redraws less often when idle.
+
+I made this fork for myself as a joke using Astra 6.3. This experimental build may have bugs and frame drops. Back up your work before updating.
+
+[Telegram channel](https://t.me/yanixx1337) · [Bug reports and suggestions](https://t.me/CrashEntity) · [Build instructions](windows-glass/BUILD.md) · [Upstream RSCode](https://github.com/rokartur/rscode)
