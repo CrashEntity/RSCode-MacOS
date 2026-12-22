@@ -14,6 +14,16 @@ RSCode-MacOS — независимый форк [RSCode](https://github.com/rok
 
 **[Скачать для Windows x64](https://github.com/CrashEntity/RSCode-MacOS/releases/tag/v0.1.0)** · [Мой Telegram-канал](https://t.me/yanixx1337) · [Сообщить об ошибке или предложить идею](https://t.me/CrashEntity)
 
+## Скриншоты
+
+Нажмите на снимок, чтобы открыть его в полном размере. На этих скриншотах установлены свои обои.
+
+| Рабочая область | Приветствие |
+| --- | --- |
+| [![Рабочая область](windows-glass/art/workspace.png)](windows-glass/art/workspace.png) | [![Приветствие](windows-glass/art/welcome.png)](windows-glass/art/welcome.png) |
+| **Dynamic Island** | **Быстрый поиск** |
+| [![Управление музыкой](windows-glass/art/player.png)](windows-glass/art/player.png) | [![Поиск файлов](windows-glass/art/search.png)](windows-glass/art/search.png) |
+
 ## Первый запуск
 
 1. Скачайте самораспаковывающийся EXE или ZIP со страницы релиза. В обоих один и тот же редактор.
