@@ -30,11 +30,7 @@ RSCode-MacOS — независимый форк [RSCode](https://github.com/rok
 2. Распакуйте в отдельную папку, доступную для записи. Оставьте рядом с приложением папки `resources`, `data` и остальные файлы.
 3. Запустите `RSCode-MacOS.exe`. В приветствии нажмите **Установить/Сменить обои**, чтобы выбрать PNG или JPEG.
 
-[![Приветствие и быстрый поиск в развёрнутом окне, 1920 × 1080](windows-glass/art/home.jpg)](windows-glass/art/home.jpg)
-
 ![Код и команды](windows-glass/art/code.png)
-
-[![Демонстрационный проект Graphite и палитра команд, 1920 × 1080](windows-glass/art/commands.jpg)](windows-glass/art/commands.jpg)
 
 **Liquid Glass.** Скруглённые панели и преломление обоев по краям. По умолчанию используется тёмный фон Graphite.
 
